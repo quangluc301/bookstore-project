@@ -138,6 +138,37 @@ async function cancelOrderByCustomer(id, userId, reason) {
   });
 }
 
+async function cancelOrderByAdmin(id, reason) {
+  if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 191) {
+    throw createError('A cancellation reason of 1 to 191 characters is required', 400);
+  }
+
+  return prisma.$transaction(async (transaction) => {
+    const order = await transaction.order.findUnique({ where: { id }, include: { items: true } });
+    if (!order) throw createError('Order not found', 404);
+    if (!['PENDING', 'PROCESSING'].includes(order.status)) {
+      throw createError('Only pending or processing orders can be cancelled', 409);
+    }
+
+    const changed = await transaction.order.updateMany({
+      where: { id, status: order.status },
+      data: { status: 'CANCELLED', cancellation_reason: reason.trim() },
+    });
+    if (changed.count !== 1) throw createError('Order status changed; reload and try again', 409);
+
+    for (const item of order.items) {
+      if (item.book_id) {
+        await transaction.book.update({
+          where: { id: item.book_id },
+          data: { stock: { increment: item.quantity } },
+        });
+      }
+    }
+
+    return transaction.order.findUnique({ where: { id }, include: { items: true } });
+  });
+}
+
 async function getAllOrders() {
   return prisma.order.findMany({
     orderBy: { created_at: 'desc' },
@@ -202,6 +233,7 @@ module.exports = {
   createAdminOrder,
   getOrdersByUser,
   cancelOrderByCustomer,
+  cancelOrderByAdmin,
   getAllOrders,
   updateOrderStatus,
   getDashboardStats,

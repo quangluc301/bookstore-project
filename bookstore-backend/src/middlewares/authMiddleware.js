@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { prisma } = require('../config/db');
+const { getJwtSecret } = require('../utils/jwtToken');
 
 async function authenticateToken(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -12,9 +13,10 @@ async function authenticateToken(req, res, next) {
     });
   }
 
+  const secret = getJwtSecret();
   let decoded;
   try {
-    decoded = jwt.verify(token, process.env.JWT_SECRET || 'bookstore-secret');
+    decoded = jwt.verify(token, secret);
   } catch (error) {
     return res.status(401).json({
       success: false,

@@ -3,6 +3,7 @@ const {
   createAdminOrder: createAdminOrderService,
   getOrdersByUser,
   cancelOrderByCustomer,
+  cancelOrderByAdmin,
   getAllOrders,
   updateOrderStatus,
   getDashboardStats,
@@ -59,6 +60,15 @@ async function cancelMyOrder(req, res, next) {
   }
 }
 
+async function cancelAdminOrder(req, res, next) {
+  try {
+    const order = await cancelOrderByAdmin(req.params.id, req.body.reason);
+    res.status(200).json({ success: true, data: order });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function getAdminOrders(req, res, next) {
   try {
     const orders = await getAllOrders();
@@ -91,6 +101,7 @@ module.exports = {
   createAdmin,
   getMyOrders,
   cancelMyOrder,
+  cancelAdminOrder,
   getAdminOrders,
   updateStatus,
   getAdminDashboard,

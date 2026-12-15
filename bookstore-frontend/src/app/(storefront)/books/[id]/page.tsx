@@ -15,6 +15,7 @@ type BookDetail = BookType;
 export default function BookDetailPage({ params }: { params: { id: string } }) {
   const router = useRouter();
   const addItem = useCartStore((state) => state.addItem);
+  const cartQuantity = useCartStore((state) => state.items.find((item) => item.id === params.id)?.quantity ?? 0);
   const [book, setBook] = useState<BookDetail | null>(null);
   const [relatedBooks, setRelatedBooks] = useState<BookType[]>([]);
   const [loadError, setLoadError] = useState('');
@@ -22,6 +23,7 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
   const [quantity, setQuantity] = useState(1);
   const [isCartDialogOpen, setIsCartDialogOpen] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const maxAddableQuantity = book ? Math.max(0, Math.min(99, book.stock - cartQuantity)) : 0;
 
   useEffect(() => {
     let active = true;
@@ -46,14 +48,20 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
   }, [params.id]);
 
   const addCurrentBookToCart = () => {
-    if (!book) return;
-    addItem({ id: params.id, title: book.title, price: book.price, quantity, imageUrl: book.images?.[0]?.url });
+    if (!book || maxAddableQuantity < 1) return false;
+    addItem({
+      id: params.id,
+      title: book.title,
+      price: book.price,
+      quantity: Math.min(quantity, maxAddableQuantity),
+      imageUrl: book.images?.[0]?.url,
+    });
     setIsCartDialogOpen(true);
+    return true;
   };
 
   const confirmPurchase = () => {
-    if (!book) return;
-    addCurrentBookToCart();
+    if (!addCurrentBookToCart()) return;
     router.push('/checkout');
   };
 
@@ -149,18 +157,19 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <div className="flex items-center overflow-hidden rounded-full border border-slate-200 bg-slate-50">
-                <button onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng" className="h-12 w-12 text-xl font-medium text-slate-600">-</button>
+                <button disabled={maxAddableQuantity < 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng" className="h-12 w-12 text-xl font-medium text-slate-600 disabled:opacity-40">-</button>
                 <span className="w-12 text-center text-base font-semibold text-slate-900">{quantity}</span>
-                <button onClick={() => setQuantity((value) => Math.min(book.stock, value + 1))} aria-label="Tăng số lượng" className="h-12 w-12 text-xl font-medium text-slate-600">+</button>
+                <button disabled={quantity >= maxAddableQuantity} onClick={() => setQuantity((value) => Math.min(maxAddableQuantity, value + 1))} aria-label="Tăng số lượng" className="h-12 w-12 text-xl font-medium text-slate-600 disabled:opacity-40">+</button>
               </div>
 
-              <button onClick={addCurrentBookToCart} className="rounded-full bg-slate-900 px-7 py-3 text-sm font-semibold text-white transition hover:bg-slate-700">
+              <button disabled={maxAddableQuantity < 1} onClick={addCurrentBookToCart} className="rounded-full bg-slate-900 px-7 py-3 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50">
                 Thêm vào giỏ
               </button>
-              <button onClick={() => setIsBuySheetOpen(true)} className="rounded-full border border-slate-300 bg-white px-7 py-3 text-sm font-semibold text-slate-900 transition hover:border-slate-400">
+              <button disabled={maxAddableQuantity < 1} onClick={() => setIsBuySheetOpen(true)} className="rounded-full border border-slate-300 bg-white px-7 py-3 text-sm font-semibold text-slate-900 transition hover:border-slate-400 disabled:cursor-not-allowed disabled:opacity-50">
                 Mua ngay
               </button>
             </div>
+            {maxAddableQuantity < 1 && <p className="mt-3 text-sm text-rose-600">Không thể thêm thêm cuốn sách này (hết hàng hoặc đã đủ số lượng tối đa trong giỏ).</p>}
             <div className="mt-8 grid gap-4 rounded-[24px] border border-slate-200 bg-slate-50 p-5 md:grid-cols-2">
               <div>
                 <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Định dạng</p>
@@ -257,14 +266,14 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
             <div className="flex items-center justify-between border-t border-slate-200 px-5 py-5 sm:px-7">
               <span className="text-lg font-medium text-slate-900">Số lượng</span>
               <div className="flex h-11 items-center overflow-hidden rounded-lg border border-slate-200">
-                <button onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng" className="h-full w-11 text-slate-500 hover:bg-slate-50"><Minus size={16} className="mx-auto" /></button>
+                <button disabled={maxAddableQuantity < 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng" className="h-full w-11 text-slate-500 hover:bg-slate-50 disabled:opacity-40"><Minus size={16} className="mx-auto" /></button>
                 <span className="flex h-full w-12 items-center justify-center border-x border-slate-200 text-rose-600">{quantity}</span>
-                <button onClick={() => setQuantity((value) => Math.min(book.stock, value + 1))} aria-label="Tăng số lượng" className="h-full w-11 text-slate-500 hover:bg-slate-50"><Plus size={16} className="mx-auto" /></button>
+                <button disabled={quantity >= maxAddableQuantity} onClick={() => setQuantity((value) => Math.min(maxAddableQuantity, value + 1))} aria-label="Tăng số lượng" className="h-full w-11 text-slate-500 hover:bg-slate-50 disabled:opacity-40"><Plus size={16} className="mx-auto" /></button>
               </div>
             </div>
 
             <div className="sticky bottom-0 border-t border-slate-100 bg-white p-4 sm:px-7 sm:pb-6">
-              <button onClick={confirmPurchase} className="w-full rounded-xl bg-[#ef4b2d] px-5 py-4 text-lg font-semibold text-white transition hover:bg-[#dc3f24]">
+              <button disabled={maxAddableQuantity < 1} onClick={confirmPurchase} className="w-full rounded-xl bg-[#ef4b2d] px-5 py-4 text-lg font-semibold text-white transition hover:bg-[#dc3f24] disabled:cursor-not-allowed disabled:opacity-50">
                 Mua ngay
               </button>
             </div>

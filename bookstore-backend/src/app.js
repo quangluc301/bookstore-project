@@ -2,14 +2,17 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 
+dotenv.config();
+
 const { connectDB } = require('./config/db');
+const { getJwtSecret } = require('./utils/jwtToken');
 const authRoutes = require('./routes/authRoutes');
 const bookRoutes = require('./routes/bookRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const userRoutes = require('./routes/userRoutes');
 const { errorMiddleware } = require('./middlewares/errorMiddleware');
 
-dotenv.config();
+getJwtSecret();
 
 const app = express();
 

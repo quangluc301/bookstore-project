@@ -23,18 +23,21 @@ export const useCartStore = create<CartState>()(
       addItem: (item) =>
         set((state) => {
           const existing = state.items.find((entry) => entry.id === item.id);
+          const quantity = Math.min(99, item.quantity);
+
+          if (!Number.isInteger(quantity) || quantity < 1) return state;
 
           if (existing) {
             return {
               items: state.items.map((entry) =>
                 entry.id === item.id
-                  ? { ...entry, imageUrl: item.imageUrl || entry.imageUrl, quantity: entry.quantity + item.quantity }
+                  ? { ...entry, imageUrl: item.imageUrl || entry.imageUrl, quantity: Math.min(99, entry.quantity + quantity) }
                   : entry
               ),
             };
           }
 
-          return { items: [...state.items, item] };
+          return { items: [...state.items, { ...item, quantity }] };
         }),
       removeItem: (id) => set((state) => ({ items: state.items.filter((item) => item.id !== id) })),
       clearCart: () => set({ items: [] }),

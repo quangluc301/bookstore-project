@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BookCover } from '@/components/store/BookCover';
 import api from '@/lib/axios';
 import { BookType } from '@/types';
@@ -17,6 +17,7 @@ export default function BooksPage({ searchParams }: { searchParams?: { search?: 
   const urlSearchTerm = searchParams?.search ?? '';
   const [books, setBooks] = useState<BookType[]>([]);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const hasLoadedBooks = useRef(false);
   const [isFiltering, setIsFiltering] = useState(false);
   const [searchTerm, setSearchTerm] = useState(urlSearchTerm);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -51,11 +52,7 @@ export default function BooksPage({ searchParams }: { searchParams?: { search?: 
     let active = true;
     // Lần đầu tiên: show skeleton toàn trang
     // Các lần sau (đổi filter): chỉ làm mờ grid, không xóa
-    if (isInitialLoading) {
-      setIsFiltering(false);
-    } else {
-      setIsFiltering(true);
-    }
+    setIsFiltering(hasLoadedBooks.current);
     api.get('/books', {
       params: {
         search: searchTerm || undefined,
@@ -70,6 +67,7 @@ export default function BooksPage({ searchParams }: { searchParams?: { search?: 
       if (active) setBooks([]);
     }).finally(() => {
       if (active) {
+        hasLoadedBooks.current = true;
         setIsInitialLoading(false);
         setIsFiltering(false);
       }
